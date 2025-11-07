@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LearnWeb3 First dApp</title>
+    <style>
+        body {
+          text-align: center;
+          font-family: Arial, Helvetica, sans-serif;
+        }
+      
+        div {
+          width: 20%;
+          margin: 0 auto;
+          display: flex;
+          flex-direction: column;
+        }
+      
+        button {
+          width: 100%;
+          margin: 10px 0px 5px 0px;
+        }
+      </style>
+  </head>
+  <body>
+    <script>
+        //here we are just declaring two variables. We will be assigning them their respective values in the next script
+        var getMood
+        var setMood
+      </script>
+
+<script type="module">
+    import {
+      createWalletClient,
+      custom,
+      getContract,
+    } from "https://esm.sh/viem";
+    import { sepolia } from "https://esm.sh/viem/chains";
+    const walletClient = createWalletClient({
+      chain: sepolia,
+      transport: custom(window.ethereum),
+    });
+
+    //this will make your wallet extension show you a pop-up requesting you to connect your wallet
+    //accounts will be an array
+    const accounts = await walletClient.requestAddresses();
+
+    //get the first address in the accounts array
+    const [address] = accounts;
+
+    //Replace the following two values
+    //Make sure the MoodContractAddress is in double single/double quotes 
+    const MoodContractAddress = "0xad5F21fF43aed82EA50DbBC8E1232cc081b9308f"
+    const MoodContractABI = [
+{
+    "inputs": [
+        {
+            "internalType": "string",
+            "name": "_mood",
+            "type": "string"
+        }
+    ],
+    "name": "setMood",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+},
+{
+    "inputs": [],
+    "name": "getMood",
+    "outputs": [
+        {
+            "internalType": "string",
+            "name": "",
+            "type": "string"
+        }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+}
+]
+
+    const MoodContractInstance = getContract({
+      address: MoodContractAddress,
+      abi: MoodContractABI,
+      client: walletClient,
+    });
+
+    var getMood = async function() {
+        //since getMood in our contract is a read function, your wallet won't pop up
+        const mood = await MoodContractInstance.read.getMood();
+        document.getElementById("showMood").innerText = `Your Mood: ${mood}`;
+    }
+
+    var setMood = async function() {
+        const mood = document.getElementById("mood").value;
+        //setMood in our contract is a write function so your wallet will pop up and will ask you to confirm your transaction, requiring some gas fees.
+        await MoodContractInstance.write.setMood([mood],{
+            account:address
+        });
+    }
+
+    // Make functions globally accessible for onclick handlers
+    window.getMood = getMood;
+    window.setMood = setMood;
+</script>
+
+    <div>
+        <h1>This is my dApp!</h1>
+        <p>Here we can set or get the mood:</p>
+        <label for="mood">Input Mood:</label> <br />
+        <input type="text" id="mood" />
+    
+        <button onclick="getMood()">Get Mood</button>
+        <button onclick="setMood()">Set Mood</button>
+        <p id="showMood"></p>
+      </div>
+  </body>
+
+</html>
